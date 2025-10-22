@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acquire Game Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .game-info input {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            width: auto;
+            min-width: 120px;
+        }
+
+        .game-info input::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .main-content {
+            padding: 15px;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 12px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 6px;
+        }
+
+        .hotels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .hotel-card {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            border-left: 4px solid;
+            transition: transform 0.1s ease;
+        }
+
+        .hotel-card:hover {
+            transform: translateY(-1px);
+        }
+
+        .hotel-card.luxor { border-left-color: #e74c3c; }
+        .hotel-card.tower { border-left-color: #f39c12; }
+        .hotel-card.american { border-left-color: #3498db; }
+        .hotel-card.festival { border-left-color: #2ecc71; }
+        .hotel-card.worldwide { border-left-color: #9b59b6; }
+        .hotel-card.continental { border-left-color: #34495e; }
+        .hotel-card.imperial { border-left-color: #e67e22; }
+
+        .hotel-card h3 {
+            margin-bottom: 8px;
+            font-size: 1em;
+            font-weight: 600;
+        }
+
+        .hotel-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #bdc3c7;
+        }
+
+        .status-indicator.active { background: #2ecc71; }
+        .status-indicator.safe { background: #3498db; }
+
+        .hotel-input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #ecf0f1;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .stocks-available {
+            font-size: 11px;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+
+        .stocks-available.low {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .players-section {
+            overflow-x: auto;
+        }
+
+        .players-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            font-size: 13px;
+        }
+
+        .players-table th,
+        .players-table td {
+            padding: 8px 4px;
+            text-align: center;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .players-table th {
+            background: #34495e;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .players-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .stock-input {
+            width: 45px;
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .cash-input {
+            width: 65px;
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .player-name-input {
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .summary-card {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .summary-card h3 {
+            color: #2c3e50;
+            margin-bottom: 6px;
+            font-size: 0.9em;
+        }
+
+        .summary-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .add-player-btn,
+        .calculate-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 8px 4px;
+            transition: transform 0.1s ease;
+        }
+
+        .add-player-btn:hover,
+        .calculate-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .add-player-btn:focus,
+        .calculate-btn:focus {
+            outline: 2px solid #2980b9;
+            outline-offset: 2px;
+        }
+
+        .remove-player-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .remove-player-btn:focus {
+            outline: 2px solid #c0392b;
+            outline-offset: 2px;
+        }
+
+        .merger-section {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 15px;
+        }
+
+        .merger-section h3 {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .merger-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            font-size: 13px;
+        }
+
+        .merger-controls select,
+        .merger-controls input {
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .merger-controls label {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .worth-display {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+            font-size: 0.9em;
+            font-weight: bold;
+            padding: 4px 6px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            animation: fadeIn 0.2s;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 90%;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            font-size: 1.5em;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            line-height: 1;
+        }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #000;
+        }
+
+        .modal-body {
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            outline: 2px solid #3498db;
+            border-color: #3498db;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-primary:hover,
+        .btn-secondary:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:focus,
+        .btn-secondary:focus {
+            outline: 2px solid #2980b9;
+            outline-offset: 2px;
+        }
+
+        .merger-bonus-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .merger-bonus-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+
+        .error-message {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c00;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .success-message {
+            background: #efe;
+            border: 1px solid #cfc;
+            color: #060;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 5px;
+            }
+
+            .header {
+                padding: 12px;
+            }
+
+            .header h1 {
+                font-size: 1.5em;
+            }
+
+            .game-info {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .game-info input {
+                width: 100%;
+                max-width: 200px;
+            }
+
+            .hotels-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .hotel-card {
+                padding: 10px;
+            }
+
+            .hotel-card h3 {
+                font-size: 0.9em;
+            }
+
+            .summary-cards {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .main-content {
+                padding: 10px;
+            }
+
+            .section {
+                padding: 12px;
+                margin-bottom: 15px;
+            }
+
+            .players-table {
+                font-size: 11px;
+            }
+
+            .players-table th,
+            .players-table td {
+                padding: 6px 2px;
+            }
+
+            .stock-input {
+                width: 35px;
+                padding: 3px;
+                font-size: 11px;
+            }
+
+            .cash-input {
+                width: 50px;
+                padding: 3px;
+                font-size: 11px;
+            }
+
+            .merger-controls {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+            }
+
+            .merger-controls select {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hotels-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .players-table th,
+            .players-table td {
+                padding: 4px 1px;
+            }
+
+            .stock-input,
+            .cash-input {
+                width: 30px;
+                padding: 2px;
+                font-size: 10px;
+            }
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏨 Acquire Game Tracker</h1>
+            <div class="game-info">
+                <label for="gameName" class="visually-hidden">Game Name</label>
+                <input type="text" id="gameName" placeholder="Game Name" value="Acquire Game" aria-label="Game Name">
+
+                <label for="gameDate" class="visually-hidden">Game Date</label>
+                <input type="date" id="gameDate" value="" aria-label="Game Date">
+
+                <label for="gameLocation" class="visually-hidden">Game Location</label>
+                <input type="text" id="gameLocation" placeholder="Location" aria-label="Game Location">
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Hotel Chains Section -->
+            <div class="section">
+                <h2>🏨 Hotel Chains</h2>
+                <div class="hotels-grid" id="hotelsGrid">
+                    <!-- Hotels will be dynamically generated -->
+                </div>
+
+                <div class="merger-section">
+                    <h3>🔄 Merger Tracking</h3>
+                    <div class="merger-controls">
+                        <label for="acquiring-chain">Acquiring Chain:</label>
+                        <select id="acquiring-chain" aria-label="Select acquiring chain">
+                            <option value="">Select Chain</option>
+                        </select>
+
+                        <label for="acquired-chain">Acquired Chain:</label>
+                        <select id="acquired-chain" aria-label="Select acquired chain">
+                            <option value="">Select Chain</option>
+                        </select>
+
+                        <button class="add-player-btn" id="processMergerBtn" aria-label="Process merger">Process Merger</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Players Section -->
+            <div class="section">
+                <h2>👥 Players</h2>
+                <button class="add-player-btn" id="addPlayerBtn" aria-label="Add new player">+ Add Player</button>
+                <div class="players-section">
+                    <table class="players-table" id="playersTable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Player</th>
+                                <th scope="col">Cash</th>
+                                <th scope="col">Luxor</th>
+                                <th scope="col">Tower</th>
+                                <th scope="col">American</th>
+                                <th scope="col">Festival</th>
+                                <th scope="col">Worldwide</th>
+                                <th scope="col">Continental</th>
+                                <th scope="col">Imperial</th>
+                                <th scope="col">Total Worth</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="playersBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Game Summary -->
+            <div class="section">
+                <h2>📊 Game Summary</h2>
+                <button class="calculate-btn" id="calculateBtn" aria-label="Calculate current worth">Calculate Current Worth</button>
+                <div class="summary-cards" id="summaryCards">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Player Modal -->
+    <div id="addPlayerModal" class="modal" role="dialog" aria-labelledby="addPlayerTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="addPlayerTitle">Add New Player</h2>
+                <button class="close-btn" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="playerNameInput">Player Name:</label>
+                    <input type="text" id="playerNameInput" placeholder="Enter player name" required>
+                </div>
+                <div class="form-group">
+                    <label for="startingCashInput">Starting Cash:</label>
+                    <input type="number" id="startingCashInput" value="6000" min="0" step="100">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="cancelAddPlayer">Cancel</button>
+                <button class="btn-primary" id="confirmAddPlayer">Add Player</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Merger Bonus Modal -->
+    <div id="mergerBonusModal" class="modal" role="dialog" aria-labelledby="mergerBonusTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="mergerBonusTitle">Distribute Merger Bonuses</h2>
+                <button class="close-btn" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="mergerBonusContent"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-primary" id="confirmMergerBonus">Complete Merger</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== GAME CONSTANTS =====
+        const GAME_CONSTANTS = {
+            STARTING_CASH: 6000,
+            SAFE_CHAIN_SIZE: 11,
+            MAX_STOCKS_PER_CHAIN: 25,
+            HOTELS: ['luxor', 'tower', 'american', 'festival', 'worldwide', 'continental', 'imperial'],
+            HOTEL_DISPLAY_NAMES: {
+                luxor: 'Luxor',
+                tower: 'Tower',
+                american: 'American',
+                festival: 'Festival',
+                worldwide: 'Worldwide',
+                continental: 'Continental',
+                imperial: 'Imperial'
+            }
+        };
+
+        // ===== STATE MANAGEMENT =====
+        let playerIdCounter = 1;
+        let players = [];
+        let gameData = {
+            hotels: {},
+            mergers: []
+        };
+
+        // Initialize hotels
+        GAME_CONSTANTS.HOTELS.forEach(hotel => {
+            gameData.hotels[hotel] = {
+                size: 0,
+                price: 0,
+                status: 'inactive',
+                stocksAvailable: GAME_CONSTANTS.MAX_STOCKS_PER_CHAIN
+            };
+        });
+
+        // ===== UTILITY FUNCTIONS =====
+        function sanitizeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function validateNumber(value, min = 0, max = Infinity) {
+            const num = parseInt(value);
+            if (isNaN(num)) return min;
+            return Math.max(min, Math.min(max, num));
+        }
+
+        function showError(message) {
+            console.error(message);
+            // Could show a toast notification here
+        }
+
+        function showSuccess(message) {
+            console.log(message);
+            // Could show a toast notification here
+        }
+
+        // ===== MODAL MANAGEMENT =====
+        class Modal {
+            constructor(modalId) {
+                this.modal = document.getElementById(modalId);
+                this.closeBtn = this.modal.querySelector('.close-btn');
+
+                // Event listeners
+                this.closeBtn.addEventListener('click', () => this.close());
+                this.modal.addEventListener('click', (e) => {
+                    if (e.target === this.modal) this.close();
+                });
+
+                // Keyboard support
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && this.modal.classList.contains('active')) {
+                        this.close();
+                    }
+                });
+            }
+
+            open() {
+                this.modal.classList.add('active');
+                this.modal.setAttribute('aria-hidden', 'false');
+                // Focus first input
+                const firstInput = this.modal.querySelector('input');
+                if (firstInput) firstInput.focus();
+            }
+
+            close() {
+                this.modal.classList.remove('active');
+                this.modal.setAttribute('aria-hidden', 'true');
+            }
+        }
+
+        const addPlayerModal = new Modal('addPlayerModal');
+        const mergerBonusModal = new Modal('mergerBonusModal');
+
+        // ===== HOTEL MANAGEMENT =====
+        function renderHotels() {
+            const grid = document.getElementById('hotelsGrid');
+            grid.innerHTML = '';
+
+            GAME_CONSTANTS.HOTELS.forEach(hotel => {
+                const card = document.createElement('div');
+                card.className = `hotel-card ${hotel}`;
+                card.setAttribute('data-hotel', hotel);
+
+                const hotelData = gameData.hotels[hotel];
+                const displayName = GAME_CONSTANTS.HOTEL_DISPLAY_NAMES[hotel];
+
+                card.innerHTML = `
+                    <h3>${displayName}</h3>
+                    <div class="hotel-status">
+                        <div class="status-indicator ${hotelData.status}"
+                             role="status"
+                             aria-label="${displayName} status: ${hotelData.status}"></div>
+                        <span>${hotelData.status.charAt(0).toUpperCase() + hotelData.status.slice(1)}</span>
+                    </div>
+                    <label for="${hotel}-size" class="visually-hidden">Chain Size for ${displayName}</label>
+                    <input type="number"
+                           class="hotel-input hotel-size"
+                           id="${hotel}-size"
+                           data-hotel="${hotel}"
+                           placeholder="Chain Size"
+                           min="0"
+                           value="${hotelData.size || ''}"
+                           aria-label="Chain size for ${displayName}">
+
+                    <label for="${hotel}-price" class="visually-hidden">Stock Price for ${displayName}</label>
+                    <input type="number"
+                           class="hotel-input hotel-price"
+                           id="${hotel}-price"
+                           data-hotel="${hotel}"
+                           placeholder="Stock Price"
+                           min="0"
+                           step="100"
+                           value="${hotelData.price || ''}"
+                           aria-label="Stock price for ${displayName}">
+
+                    <div class="stocks-available ${hotelData.stocksAvailable < 5 ? 'low' : ''}"
+                         aria-live="polite">
+                        Stocks available: ${hotelData.stocksAvailable}/${GAME_CONSTANTS.MAX_STOCKS_PER_CHAIN}
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            // Update merger dropdowns
+            updateMergerDropdowns();
+        }
+
+        function updateHotelData(hotel) {
+            const sizeInput = document.getElementById(`${hotel}-size`);
+            const priceInput = document.getElementById(`${hotel}-price`);
+
+            if (!sizeInput || !priceInput) return;
+
+            const size = validateNumber(sizeInput.value, 0);
+            const price = validateNumber(priceInput.value, 0);
+
+            gameData.hotels[hotel].size = size;
+            gameData.hotels[hotel].price = price;
+
+            // Update status - FIXED: Safe at 11+ tiles, not 41
+            let status = 'inactive';
+            if (size > 0) status = 'active';
+            if (size >= GAME_CONSTANTS.SAFE_CHAIN_SIZE) status = 'safe';
+
+            gameData.hotels[hotel].status = status;
+
+            // Re-render to update UI
+            renderHotels();
+            saveGameState();
+        }
+
+        function updateStockAvailability() {
+            GAME_CONSTANTS.HOTELS.forEach(hotel => {
+                let totalOwned = players.reduce((sum, player) => sum + (player.stocks[hotel] || 0), 0);
+                gameData.hotels[hotel].stocksAvailable = GAME_CONSTANTS.MAX_STOCKS_PER_CHAIN - totalOwned;
+            });
+        }
+
+        function updateMergerDropdowns() {
+            const acquiringSelect = document.getElementById('acquiring-chain');
+            const acquiredSelect = document.getElementById('acquired-chain');
+
+            const activeChains = GAME_CONSTANTS.HOTELS.filter(h => gameData.hotels[h].status !== 'inactive');
+
+            [acquiringSelect, acquiredSelect].forEach(select => {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">Select Chain</option>';
+                activeChains.forEach(hotel => {
+                    const option = document.createElement('option');
+                    option.value = hotel;
+                    option.textContent = GAME_CONSTANTS.HOTEL_DISPLAY_NAMES[hotel];
+                    select.appendChild(option);
+                });
+                select.value = currentValue;
+            });
+        }
+
+        // ===== PLAYER MANAGEMENT =====
+        function addPlayer(name, cash = GAME_CONSTANTS.STARTING_CASH) {
+            if (!name || !name.trim()) {
+                showError('Player name is required');
+                return;
+            }
+
+            const player = {
+                id: playerIdCounter++,
+                name: name.trim(),
+                cash: validateNumber(cash, 0),
+                stocks: {}
+            };
+
+            GAME_CONSTANTS.HOTELS.forEach(hotel => {
+                player.stocks[hotel] = 0;
+            });
+
+            players.push(player);
+            renderPlayers();
+            updateStockAvailability();
+            saveGameState();
+            showSuccess(`Added player: ${player.name}`);
+        }
+
+        function removePlayer(playerId) {
+            const player = players.find(p => p.id === playerId);
+            if (!player) return;
+
+            if (confirm(`Remove player ${player.name}?`)) {
+                players = players.filter(p => p.id !== playerId);
+                renderPlayers();
+                updateStockAvailability();
+                saveGameState();
+                showSuccess(`Removed player: ${player.name}`);
+            }
+        }
+
+        function updatePlayerName(playerId, name) {
+            const player = players.find(p => p.id === playerId);
+            if (player && name.trim()) {
+                player.name = name.trim();
+                saveGameState();
+            }
+        }
+
+        function updatePlayerCash(playerId, cash) {
+            const player = players.find(p => p.id === playerId);
+            if (player) {
+                player.cash = validateNumber(cash, 0);
+                updatePlayerWorth(playerId);
+                saveGameState();
+            }
+        }
+
+        function updatePlayerStock(playerId, hotel, amount) {
+            const player = players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const oldAmount = player.stocks[hotel];
+            const newAmount = validateNumber(amount, 0);
+
+            // Check stock availability
+            const totalOtherPlayers = players
+                .filter(p => p.id !== playerId)
+                .reduce((sum, p) => sum + (p.stocks[hotel] || 0), 0);
+
+            const available = GAME_CONSTANTS.MAX_STOCKS_PER_CHAIN - totalOtherPlayers;
+
+            if (newAmount > available) {
+                showError(`Only ${available} stocks of ${GAME_CONSTANTS.HOTEL_DISPLAY_NAMES[hotel]} are available`);
+                // Reset to old value
+                const input = document.querySelector(`input[data-player="${playerId}"][data-hotel="${hotel}"]`);
+                if (input) input.value = oldAmount;
+                return;
+            }
+
+            player.stocks[hotel] = newAmount;
+            updateStockAvailability();
+            renderHotels(); // Update stock availability display
+            updatePlayerWorth(playerId);
+            saveGameState();
+        }
+
+        function calculatePlayerWorth(player) {
+            let totalWorth = player.cash;
+
+            GAME_CONSTANTS.HOTELS.forEach(hotel => {
+                const stockCount = player.stocks[hotel] || 0;
+                const stockPrice = gameData.hotels[hotel].price || 0;
+                totalWorth += stockCount * stockPrice;
+            });
+
+            return totalWorth;
+        }
+
+        function updatePlayerWorth(playerId) {
+            const player = players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const worth = calculatePlayerWorth(player);
+            const worthElement = document.getElementById(`worth-${player.id}`);
+            if (worthElement) {
+                worthElement.textContent = `$${worth.toLocaleString()}`;
+                worthElement.setAttribute('aria-label', `Total worth: $${worth.toLocaleString()}`);
+            }
+
+            updateGameSummary();
+        }
+
+        function renderPlayers() {
+            const tbody = document.getElementById('playersBody');
+            tbody.innerHTML = '';
+
+            players.forEach(player => {
+                const row = document.createElement('tr');
+
+                // Player name cell
+                const nameCell = document.createElement('td');
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.className = 'player-name-input';
+                nameInput.value = player.name;
+                nameInput.setAttribute('data-player', player.id);
+                nameInput.setAttribute('aria-label', `Player name: ${player.name}`);
+                nameCell.appendChild(nameInput);
+                row.appendChild(nameCell);
+
+                // Cash cell
+                const cashCell = document.createElement('td');
+                const cashInput = document.createElement('input');
+                cashInput.type = 'number';
+                cashInput.className = 'cash-input';
+                cashInput.value = player.cash;
+                cashInput.min = '0';
+                cashInput.setAttribute('data-player', player.id);
+                cashInput.setAttribute('aria-label', `${player.name} cash`);
+                cashCell.appendChild(cashInput);
+                row.appendChild(cashCell);
+
+                // Stock cells
+                GAME_CONSTANTS.HOTELS.forEach(hotel => {
+                    const stockCell = document.createElement('td');
+                    const stockInput = document.createElement('input');
+                    stockInput.type = 'number';
+                    stockInput.className = 'stock-input';
+                    stockInput.value = player.stocks[hotel] || 0;
+                    stockInput.min = '0';
+                    stockInput.setAttribute('data-player', player.id);
+                    stockInput.setAttribute('data-hotel', hotel);
+                    stockInput.setAttribute('aria-label', `${player.name} ${GAME_CONSTANTS.HOTEL_DISPLAY_NAMES[hotel]} stocks`);
+                    stockCell.appendChild(stockInput);
+                    row.appendChild(stockCell);
+                });
+
+                // Worth cell
+                const worthCell = document.createElement('td');
+                const worthDiv = document.createElement('div');
+                worthDiv.className = 'worth-display';
+                worthDiv.id = `worth-${player.id}`;
+                const worth = calculatePlayerWorth(player);
+                worthDiv.textContent = `$${worth.toLocaleString()}`;
+                worthDiv.setAttribute('role', 'status');
+                worthDiv.setAttribute('aria-live', 'polite');
+                worthDiv.setAttribute('aria-label', `Total worth: $${worth.toLocaleString()}`);
+                worthCell.appendChild(worthDiv);
+                row.appendChild(worthCell);
+
+                // Actions cell
+                const actionsCell = document.createElement('td');
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'remove-player-btn';
+                removeBtn.textContent = 'Remove';
+                removeBtn.setAttribute('data-player', player.id);
+                removeBtn.setAttribute('aria-label', `Remove player ${player.name}`);
+                actionsCell.appendChild(removeBtn);
+                row.appendChild(actionsCell);
+
+                tbody.appendChild(row);
+            });
+
+            updateGameSummary();
+        }
+
+        // ===== MERGER MANAGEMENT =====
+        function calculateMergerBonuses(hotel, stockPrice) {
+            // Get shareholders sorted by stock count
+            const shareholders = players
+                .map(p => ({
+                    player: p,
+                    stocks: p.stocks[hotel] || 0
+                }))
+                .filter(s => s.stocks > 0)
+                .sort((a, b) => b.stocks - a.stocks);
+
+            if (shareholders.length === 0) return [];
+
+            const majorityBonus = stockPrice * 10;
+            const minorityBonus = stockPrice * 5;
+
+            const bonuses = [];
+
+            // Find majority holders
+            const maxStocks = shareholders[0].stocks;
+            const majorityHolders = shareholders.filter(s => s.stocks === maxStocks);
+
+            if (majorityHolders.length === 1) {
+                // Single majority holder
+                bonuses.push({
+                    player: majorityHolders[0].player,
+                    type: 'Majority',
+                    amount: majorityBonus
+                });
+
+                // Find minority holders
+                const remainingShareholders = shareholders.filter(s => s.stocks < maxStocks);
+                if (remainingShareholders.length > 0) {
+                    const secondMaxStocks = remainingShareholders[0].stocks;
+                    const minorityHolders = remainingShareholders.filter(s => s.stocks === secondMaxStocks);
+
+                    const splitBonus = Math.floor(minorityBonus / minorityHolders.length);
+                    minorityHolders.forEach(holder => {
+                        bonuses.push({
+                            player: holder.player,
+                            type: 'Minority',
+                            amount: splitBonus
+                        });
+                    });
+                }
+            } else {
+                // Multiple majority holders - split both bonuses
+                const totalBonus = majorityBonus + minorityBonus;
+                const splitBonus = Math.floor(totalBonus / majorityHolders.length);
+                majorityHolders.forEach(holder => {
+                    bonuses.push({
+                        player: holder.player,
+                        type: 'Tied Majority',
+                        amount: splitBonus
+                    });
+                });
+            }
+
+            return bonuses;
+        }
+
+        function showMergerBonusModal(acquiredHotel, bonuses) {
+            const content = document.getElementById('mergerBonusContent');
+
+            if (bonuses.length === 0) {
+                content.innerHTML = '<p>No shareholders to award bonuses.</p>';
+            } else {
+                const hotelName = GAME_CONSTANTS.HOTEL_DISPLAY_NAMES[acquiredHotel];
+                let html = `<h3>Bonuses for ${hotelName} shareholders:</h3><ul class="merger-bonus-list">`;
+
+                bonuses.forEach(bonus => {
+                    html += `
+                        <li class="merger-bonus-item">
+                            <strong>${sanitizeHTML(bonus.player.name)}</strong>
+                            <br>${bonus.type} Shareholder: $${bonus.amount.toLocaleString()}
+                        </li>
+                    `;
+                });
+
+                html += '</ul>';
+                content.innerHTML = html;
+            }
+
+            mergerBonusModal.open();
+            return bonuses;
+        }
+
+        function processMerger() {
+            const acquiring = document.getElementById('acquiring-chain').value;
+            const acquired = document.getElementById('acquired-chain').value;
+
+            if (!acquiring || !acquired) {
+                showError('Please select both chains for the merger.');
+                return;
+            }
+
+            if (acquiring === acquired) {
+                showError('Please select two different chains.');
+                return;
+            }
+
+            const acquiredData = gameData.hotels[acquired];
+
+            // Calculate and show bonuses
+            const bonuses = calculateMergerBonuses(acquired, acquiredData.price);
+
+            // Store merger data for confirmation
+            window.currentMerger = {
+                acquiring,
+                acquired,
+                bonuses,
+                acquiredSize: acquiredData.size,
+                acquiredPrice: acquiredData.price
+            };
+
+            showMergerBonusModal(acquired, bonuses);
+        }
+
+        function completeMerger() {
+            if (!window.currentMerger) return;
+
+            const { acquiring, acquired, bonuses } = window.currentMerger;
+
+            // Award bonuses
+            bonuses.forEach(bonus => {
+                bonus.player.cash += bonus.amount;
+            });
+
+            // Record merger
+            gameData.mergers.push({
+                acquiring: acquiring,
+                acquired: acquired,
+                timestamp: new Date().toISOString(),
+                acquiredSize: window.currentMerger.acquiredSize,
+                acquiredPrice: window.currentMerger.acquiredPrice,
+                bonuses: bonuses.map(b => ({
+                    playerName: b.player.name,
+                    type: b.type,
+                    amount: b.amount
+                }))
+            });
+
+            // Reset acquired chain
+            gameData.hotels[acquired] = {
+                size: 0,
+                price: 0,
+                status: 'inactive',
+                stocksAvailable: GAME_CONSTANTS.MAX_STOCKS_PER_CHAIN
+            };
+
+            // Clear merger selections
+            document.getElementById('acquiring-chain').value = '';
+            document.getElementById('acquired-chain').value = '';
+
+            // Update UI
+            renderHotels();
+            renderPlayers();
+
+            mergerBonusModal.close();
+
+            const acquiringName = GAME_CONSTANTS.HOTEL_DISPLAY_NAMES[acquiring];
+            const acquiredName = GAME_CONSTANTS.HOTEL_DISPLAY_NAMES[acquired];
+            showSuccess(`Merger completed: ${acquiringName} acquired ${acquiredName}`);
+
+            saveGameState();
+            window.currentMerger = null;
+        }
+
+        // ===== GAME SUMMARY =====
+        function updateGameSummary() {
+            const summaryCards = document.getElementById('summaryCards');
+            if (!summaryCards) return;
+
+            summaryCards.innerHTML = '';
+
+            if (players.length > 0) {
+                const totalCash = players.reduce((sum, p) => sum + (p.cash || 0), 0);
+                const playerWorths = players.map(p => calculatePlayerWorth(p));
+                const maxWorth = Math.max(...playerWorths);
+                const leadingPlayerIndex = playerWorths.indexOf(maxWorth);
+                const leadingPlayer = players[leadingPlayerIndex];
+                const activeChains = Object.values(gameData.hotels).filter(h => h.status !== 'inactive').length;
+
+                const summaryData = [
+                    { title: 'Total Players', value: players.length },
+                    { title: 'Active Chains', value: activeChains },
+                    { title: 'Total Cash in Game', value: `$${totalCash.toLocaleString()}` },
+                    { title: 'Leading Player', value: leadingPlayer ? sanitizeHTML(leadingPlayer.name) : 'None' },
+                    { title: 'Highest Worth', value: leadingPlayer ? `$${maxWorth.toLocaleString()}` : '$0' },
+                    { title: 'Mergers Completed', value: gameData.mergers.length }
+                ];
+
+                summaryData.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'summary-card';
+
+                    const title = document.createElement('h3');
+                    title.textContent = item.title;
+
+                    const value = document.createElement('div');
+                    value.className = 'summary-value';
+                    value.innerHTML = item.value; // Already sanitized
+
+                    card.appendChild(title);
+                    card.appendChild(value);
+                    summaryCards.appendChild(card);
+                });
+            }
+        }
+
+        // ===== DATA PERSISTENCE =====
+        function saveGameState() {
+            try {
+                const gameState = {
+                    version: '2.0',
+                    players: players,
+                    gameData: gameData,
+                    gameInfo: {
+                        name: document.getElementById('gameName')?.value || '',
+                        date: document.getElementById('gameDate')?.value || '',
+                        location: document.getElementById('gameLocation')?.value || ''
+                    },
+                    savedAt: new Date().toISOString()
+                };
+                localStorage.setItem('acquireGameState', JSON.stringify(gameState));
+                console.log('Game state saved successfully');
+            } catch (error) {
+                console.error('Error saving game state:', error);
+                showError('Failed to save game state');
+            }
+        }
+
+        function loadGameState() {
+            try {
+                const saved = localStorage.getItem('acquireGameState');
+                if (!saved) {
+                    console.log('No saved game state found');
+                    return false;
+                }
+
+                const gameState = JSON.parse(saved);
+
+                // Load players
+                players = gameState.players || [];
+                playerIdCounter = players.length > 0 ? Math.max(...players.map(p => p.id)) + 1 : 1;
+
+                // Load game data
+                if (gameState.gameData) {
+                    gameData.hotels = gameState.gameData.hotels || gameData.hotels;
+                    gameData.mergers = gameState.gameData.mergers || [];
+                }
+
+                // Load game info
+                if (gameState.gameInfo) {
+                    const nameInput = document.getElementById('gameName');
+                    const dateInput = document.getElementById('gameDate');
+                    const locationInput = document.getElementById('gameLocation');
+
+                    if (nameInput && gameState.gameInfo.name) nameInput.value = gameState.gameInfo.name;
+                    if (dateInput && gameState.gameInfo.date) dateInput.value = gameState.gameInfo.date;
+                    if (locationInput && gameState.gameInfo.location) locationInput.value = gameState.gameInfo.location;
+                }
+
+                console.log('Game state loaded successfully');
+                showSuccess('Previous game loaded');
+                return true;
+            } catch (error) {
+                console.error('Error loading game state:', error);
+                showError('Failed to load saved game');
+                return false;
+            }
+        }
+
+        function clearGameState() {
+            if (confirm('Clear all game data? This cannot be undone.')) {
+                localStorage.removeItem('acquireGameState');
+                location.reload();
+            }
+        }
+
+        // ===== EVENT DELEGATION =====
+        function setupEventListeners() {
+            // Add player button
+            document.getElementById('addPlayerBtn').addEventListener('click', () => {
+                addPlayerModal.open();
+            });
+
+            // Add player modal actions
+            document.getElementById('confirmAddPlayer').addEventListener('click', () => {
+                const name = document.getElementById('playerNameInput').value;
+                const cash = document.getElementById('startingCashInput').value;
+                if (name.trim()) {
+                    addPlayer(name, cash);
+                    addPlayerModal.close();
+                    document.getElementById('playerNameInput').value = '';
+                    document.getElementById('startingCashInput').value = GAME_CONSTANTS.STARTING_CASH;
+                }
+            });
+
+            document.getElementById('cancelAddPlayer').addEventListener('click', () => {
+                addPlayerModal.close();
+                document.getElementById('playerNameInput').value = '';
+                document.getElementById('startingCashInput').value = GAME_CONSTANTS.STARTING_CASH;
+            });
+
+            // Enter key in player name input
+            document.getElementById('playerNameInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    document.getElementById('confirmAddPlayer').click();
+                }
+            });
+
+            // Process merger button
+            document.getElementById('processMergerBtn').addEventListener('click', processMerger);
+
+            // Confirm merger bonus
+            document.getElementById('confirmMergerBonus').addEventListener('click', completeMerger);
+
+            // Calculate button
+            document.getElementById('calculateBtn').addEventListener('click', () => {
+                renderPlayers();
+                updateGameSummary();
+                showSuccess('Calculations updated');
+            });
+
+            // Event delegation for hotel inputs
+            document.getElementById('hotelsGrid').addEventListener('input', (e) => {
+                if (e.target.classList.contains('hotel-size') || e.target.classList.contains('hotel-price')) {
+                    const hotel = e.target.getAttribute('data-hotel');
+                    if (hotel) {
+                        updateHotelData(hotel);
+                        // Update all player worths when prices change
+                        players.forEach(player => updatePlayerWorth(player.id));
+                    }
+                }
+            });
+
+            // Event delegation for player table
+            document.getElementById('playersBody').addEventListener('input', (e) => {
+                const playerId = parseInt(e.target.getAttribute('data-player'));
+                if (!playerId) return;
+
+                if (e.target.classList.contains('player-name-input')) {
+                    updatePlayerName(playerId, e.target.value);
+                } else if (e.target.classList.contains('cash-input')) {
+                    updatePlayerCash(playerId, e.target.value);
+                } else if (e.target.classList.contains('stock-input')) {
+                    const hotel = e.target.getAttribute('data-hotel');
+                    if (hotel) {
+                        updatePlayerStock(playerId, hotel, e.target.value);
+                    }
+                }
+            });
+
+            document.getElementById('playersBody').addEventListener('click', (e) => {
+                if (e.target.classList.contains('remove-player-btn')) {
+                    const playerId = parseInt(e.target.getAttribute('data-player'));
+                    if (playerId) removePlayer(playerId);
+                }
+            });
+
+            // Save game info changes
+            ['gameName', 'gameDate', 'gameLocation'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', saveGameState);
+                }
+            });
+        }
+
+        // ===== INITIALIZATION =====
+        function initializeGame() {
+            try {
+                // Set default date
+                const dateInput = document.getElementById('gameDate');
+                if (dateInput && !dateInput.value) {
+                    dateInput.value = new Date().toISOString().split('T')[0];
+                }
+
+                // Try to load saved game
+                const loaded = loadGameState();
+
+                // If no saved game, add default players
+                if (!loaded || players.length === 0) {
+                    addPlayer('Player 1');
+                    addPlayer('Player 2');
+                }
+
+                // Render initial UI
+                renderHotels();
+                renderPlayers();
+                updateGameSummary();
+
+                // Setup event listeners
+                setupEventListeners();
+
+                // Auto-save every 30 seconds
+                setInterval(saveGameState, 30000);
+
+                console.log('Game initialized successfully');
+            } catch (error) {
+                console.error('Initialization error:', error);
+                showError('Error initializing game');
+            }
+        }
+
+        // Start the application when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeGame);
+        } else {
+            initializeGame();
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            saveGameState();
+        });
+    </script>
+</body>
+</html>
